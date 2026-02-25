@@ -2,12 +2,14 @@
 require_once __DIR__ . '/UsuarioController.php';
 require_once __DIR__ . '/StreamerController.php';
 
-class MainController {
+class MainController
+{
 
-    public function processRequest() {
+    public function processRequest()
+    {
         $action = $_GET['action'] ?? 'login';
 
-        switch($action) {
+        switch ($action) {
             case 'login':
                 (new UsuarioController())->login();
                 break;
@@ -22,6 +24,12 @@ class MainController {
                 break;
             case 'logout':
                 (new UsuarioController())->logout();
+                break;
+            case 'guardar_streamer':
+                (new StreamerController())->procesarFormulario();
+                break;
+            case 'eliminar':
+                (new StreamerController())->eliminar();
                 break;
             default:
                 (new UsuarioController())->login();

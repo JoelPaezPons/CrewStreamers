@@ -9,9 +9,21 @@ class Streamer
 
     public static function cambiarDestacado(PDO $db, int $streamerId)
     {
-        $db->query("UPDATE streamers SET destacado = 0");
-        $stmt = $db->prepare("UPDATE streamers SET destacado = 1 WHERE id = ?");
-        $stmt->execute([$streamerId]);
+        try {
+            $db->beginTransaction();
+
+            // 1. Quitamos el destacado a TODOS sin excepción
+            $db->query("UPDATE streamers SET destacado = 0");
+
+            // 2. Ponemos como destacado solo al elegido actualmente
+            $stmt = $db->prepare("UPDATE streamers SET destacado = 1 WHERE id = ?");
+            $stmt->execute([$streamerId]);
+
+            $db->commit();
+        } catch (Exception $e) {
+            $db->rollBack();
+            throw $e;
+        }
     }
 
     // --- NUEVAS MEJORAS PARA EL EXAMEN (CRUD M:N) ---
@@ -55,5 +67,24 @@ class Streamer
             $db->rollBack();
             return false;
         }
+    }
+
+    public static function crear(PDO $db, $datos)
+    {
+        $stmt = $db->prepare("INSERT INTO streamers (username, nombre_real, followers, avatar, destacado) VALUES (?, ?, ?, ?, 0)");
+        $stmt->execute([$datos['username'], $datos['nombre_real'], $datos['followers'], $datos['avatar']]);
+        return $db->lastInsertId(); // Retorna el ID para insertar luego las categorías
+    }
+
+    public static function editar(PDO $db, $id, $datos)
+    {
+        $stmt = $db->prepare("UPDATE streamers SET username = ?, nombre_real = ?, followers = ?, avatar = ? WHERE id = ?");
+        return $stmt->execute([$datos['username'], $datos['nombre_real'], $datos['followers'], $datos['avatar'], $id]);
+    }
+
+    public static function eliminar(PDO $db, $id)
+    {
+        $stmt = $db->prepare("DELETE FROM streamers WHERE id = ?");
+        return $stmt->execute([$id]);
     }
 }
